@@ -37,6 +37,8 @@ jobs:
           # MLC/TVM CPU wheels; they contain the compiler runtime used to
           # cross-compile the Android model library.
           python -m pip install --pre -U -f https://mlc.ai/wheels mlc-llm-nightly-cpu mlc-ai-nightly-cpu
+          # Required by the current MLC Python package's server module.
+          python -m pip install psutil
           echo "MLC_LLM_SOURCE_DIR=$GITHUB_WORKSPACE/.mlc-llm" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
           echo "TVM_NDK_CC=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang" >> "$GITHUB_ENV"
