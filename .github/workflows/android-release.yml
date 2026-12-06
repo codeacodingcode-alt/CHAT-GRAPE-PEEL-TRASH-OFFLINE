@@ -18,7 +18,10 @@ jobs:
           submodules: recursive
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
-      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK components
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmake;3.22.1"
       - uses: nttld/setup-ndk@v1
         with: { ndk-version: r27c }
       - uses: dtolnay/rust-toolchain@stable
