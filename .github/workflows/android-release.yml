@@ -29,7 +29,9 @@ jobs:
         with: { ndk-version: r27c }
       - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-python@v5
-        with: { python-version: '3.11' }
+        # MLC's current official installation guide recommends Python 3.13.
+        # This avoids the TVM FFI compiler crash observed with the 3.11 runner.
+        with: { python-version: '3.13' }
       - name: Install MLC packager
         run: |
           python -m pip install --upgrade pip
