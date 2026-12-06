@@ -8,7 +8,7 @@ cp mlc-package-config.json "$MLC_LLM_SOURCE_DIR/android/MLCChat/mlc-package-conf
 cp mlc4j/src/main/java/ai/mlc/mlcllm/MLCEngine.kt "$MLC_LLM_SOURCE_DIR/android/mlc4j/src/main/java/ai/mlc/mlcllm/MLCEngine.kt"
 cp mlc4j/src/main/java/ai/mlc/mlcllm/JSONFFIEngine.java "$MLC_LLM_SOURCE_DIR/android/mlc4j/src/main/java/ai/mlc/mlcllm/JSONFFIEngine.java"
 pushd "$MLC_LLM_SOURCE_DIR/android/MLCChat"
-mlc_llm package
+python -m mlc_llm package
 popd
 cp -R "$MLC_LLM_SOURCE_DIR/android/MLCChat/dist/lib/mlc4j/output" mlc4j/
 mkdir -p mlc4j/src/main/assets
