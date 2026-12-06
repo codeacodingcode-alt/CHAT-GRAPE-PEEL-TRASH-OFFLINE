@@ -1,0 +1,2 @@
+<resources><style name="Theme.LocalMind" parent="android:style/Theme.Material.NoActionBar"><item name="android:fontFamily">sans</item><item name="android:windowActionModeOverlay">true</item></style></resources>
+
