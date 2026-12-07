@@ -1,19 +1,30 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Run from repository root. Produces the official mlc4j runtime and APK assets.
-: "${MLC_LLM_SOURCE_DIR:?Set this to a cloned mlc-ai/mlc-llm checkout}"
-rm -rf build dist mlc4j/output app/src/main/assets/models
-cp mlc-package-config.json "$MLC_LLM_SOURCE_DIR/android/MLCChat/mlc-package-config.json"
-# Keep LocalMind's small abort() addition when MLC packaging copies the binding source.
-cp mlc4j/src/main/java/ai/mlc/mlcllm/MLCEngine.kt "$MLC_LLM_SOURCE_DIR/android/mlc4j/src/main/java/ai/mlc/mlcllm/MLCEngine.kt"
-cp mlc4j/src/main/java/ai/mlc/mlcllm/JSONFFIEngine.java "$MLC_LLM_SOURCE_DIR/android/mlc4j/src/main/java/ai/mlc/mlcllm/JSONFFIEngine.java"
-pushd "$MLC_LLM_SOURCE_DIR/android/MLCChat"
-python -m mlc_llm package
-popd
-cp -R "$MLC_LLM_SOURCE_DIR/android/MLCChat/dist/lib/mlc4j/output" mlc4j/
-mkdir -p mlc4j/src/main/assets
-cp "$MLC_LLM_SOURCE_DIR/android/MLCChat/dist/lib/mlc4j/src/main/assets/mlc-app-config.json" mlc4j/src/main/assets/
-mkdir -p app/src/main/assets/models
-cp -R "$MLC_LLM_SOURCE_DIR/android/MLCChat/dist/bundle/Qwen2.5-1.5B-Instruct-q4f16_1-MLC" app/src/main/assets/models/
-echo "Prepared native runtime and bundled Qwen model assets."
+
+# The current nightly compiler crashes while compiling Qwen2.5 for Android.
+# Use MLC's official Android-09262024 release, which includes the precompiled
+# Qwen2.5-1.5B model library.  We still bundle the public model weights here,
+# so the resulting installed app never downloads or calls an AI service.
+OFFICIAL_APK_URL="https://github.com/mlc-ai/binary-mlc-llm-libs/releases/download/Android-09262024/mlc-chat.apk"
+MODEL_ID="Qwen2.5-1.5B-Instruct-q4f16_1-MLC"
+MODEL_REPO="mlc-ai/${MODEL_ID}"
+APK_FILE="${RUNNER_TEMP:-/tmp}/mlc-chat-official.apk"
+
+rm -rf mlc4j/output app/src/main/assets/models
+mkdir -p mlc4j/output/arm64-v8a mlc4j/src/main/assets app/src/main/assets/models
+
+curl --fail --location --retry 3 "$OFFICIAL_APK_URL" --output "$APK_FILE"
+unzip -p "$APK_FILE" lib/arm64-v8a/libtvm4j_runtime_packed.so > mlc4j/output/arm64-v8a/libtvm4j_runtime_packed.so
+unzip -p "$APK_FILE" assets/mlc-app-config.json > mlc4j/src/main/assets/mlc-app-config.json
+
+MODEL_DIR="app/src/main/assets/models/${MODEL_ID}"
+python - <<PY
+from huggingface_hub import snapshot_download
+snapshot_download(repo_id="${MODEL_REPO}", local_dir="${MODEL_DIR}")
+PY
+
+test -s mlc4j/output/arm64-v8a/libtvm4j_runtime_packed.so
+test -f "$MODEL_DIR/mlc-chat-config.json"
+test -f "$MODEL_DIR/ndarray-cache.json"
+echo "Prepared official Qwen2.5 Android runtime and bundled offline model assets."
 
