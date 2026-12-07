@@ -9,9 +9,10 @@ OFFICIAL_APK_URL="https://github.com/mlc-ai/binary-mlc-llm-libs/releases/downloa
 MODEL_ID="Qwen2.5-1.5B-Instruct-q4f16_1-MLC"
 MODEL_REPO="mlc-ai/${MODEL_ID}"
 APK_FILE="${RUNNER_TEMP:-/tmp}/mlc-chat-official.apk"
-TVM_VERSION="v0.17.0"
-TVM_ARCHIVE="${RUNNER_TEMP:-/tmp}/tvm-${TVM_VERSION}.tar.gz"
-TVM_SOURCE_DIR="${RUNNER_TEMP:-/tmp}/tvm-${TVM_VERSION#v}"
+# This is the exact mlc-llm revision used by the official Android-09262024
+# release from which the native runtime is extracted below.
+MLC_LLM_COMMIT="32087e8301775f62dcd198540b4862fbac6e79c0"
+MLC_LLM_SOURCE_DIR="${RUNNER_TEMP:-/tmp}/mlc-llm-official"
 
 rm -rf mlc4j/output app/src/main/assets/models
 mkdir -p mlc4j/output/arm64-v8a mlc4j/src/main/assets app/src/main/assets/models
@@ -20,15 +21,13 @@ curl --fail --location --retry 3 "$OFFICIAL_APK_URL" --output "$APK_FILE"
 unzip -p "$APK_FILE" lib/arm64-v8a/libtvm4j_runtime_packed.so > mlc4j/output/arm64-v8a/libtvm4j_runtime_packed.so
 unzip -p "$APK_FILE" assets/mlc-app-config.json > mlc4j/src/main/assets/mlc-app-config.json
 
-# MLC's Android package contains the native runtime but not the small Java
-# binding JAR.  Build that binding from Apache TVM's matching release so the
-# mlc4j sources can link to org.apache.tvm.* at compile time.
-curl --fail --location --retry 3 \
-  "https://github.com/apache/tvm/archive/refs/tags/${TVM_VERSION}.tar.gz" \
-  --output "$TVM_ARCHIVE"
-tar -xzf "$TVM_ARCHIVE" -C "${RUNNER_TEMP:-/tmp}"
+# The Java binding and native runtime must come from the identical MLC source
+# revision.  Do not substitute a generic Apache TVM release here.
+git clone --recursive https://github.com/mlc-ai/mlc-llm.git "$MLC_LLM_SOURCE_DIR"
+git -C "$MLC_LLM_SOURCE_DIR" checkout "$MLC_LLM_COMMIT"
+git -C "$MLC_LLM_SOURCE_DIR" submodule update --init --recursive
 mkdir -p "${RUNNER_TEMP:-/tmp}/tvm4j-classes"
-find "$TVM_SOURCE_DIR/jvm/core/src/main/java" -name '*.java' -print0 \
+find "$MLC_LLM_SOURCE_DIR/3rdparty/tvm/jvm/core/src/main/java" -name '*.java' -print0 \
   | xargs -0 javac --release 8 -d "${RUNNER_TEMP:-/tmp}/tvm4j-classes"
 jar cf mlc4j/output/tvm4j_core.jar -C "${RUNNER_TEMP:-/tmp}/tvm4j-classes" .
 
