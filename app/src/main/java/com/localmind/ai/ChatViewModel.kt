@@ -25,12 +25,13 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     ChatUiState(id, msgs.map { UiMessage(it.id, it.role, it.text) } + if (busy) listOf(UiMessage(-1, "assistant", live)) else emptyList(), input, busy)
   }
   val state = combine(coreState, loading, error) { core, load, err -> core.copy(loading = load, error = err) }.stateIn(viewModelScope, SharingStarted.Eagerly, ChatUiState())
-  init { viewModelScope.launch { createConversation(); prepareModel() } }
+  init { viewModelScope.launch { createConversation(); loading.value = false } }
   fun setInput(value: String) { draft.value = value }
   fun select(id: Long) { selected.value = id }
   fun newConversation() = viewModelScope.launch { createConversation() }
   private suspend fun createConversation() { selected.value = dao.insert(Conversation(title = "새 대화")) }
-  private suspend fun prepareModel() = try { withContext(Dispatchers.IO) {
+  fun startModel() { if (loading.value) return; viewModelScope.launch { prepareModel() } }
+  private suspend fun prepareModel() = try { loading.value = true; withContext(Dispatchers.IO) {
     val installed = ModelInstaller.install(getApplication())
     engine.load(installed.folder, installed.modelLib)
   }; loading.value = false } catch (t: Throwable) { loading.value = false; error.value = "모델 초기화 실패: ${t.message}" }
